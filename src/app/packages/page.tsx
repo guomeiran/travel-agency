@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { travelPackages, createOrder, TravelPackage } from '@/lib/orders';
-import { verifyToken } from '@/lib/auth';
 
 export default function PackagesPage() {
   const [selectedPackage, setSelectedPackage] = useState<TravelPackage | null>(null);
@@ -15,11 +14,16 @@ export default function PackagesPage() {
   const router = useRouter();
 
   useEffect(() => {
-    const token = localStorage.getItem('auth_token');
-    if (token) {
-      const userInfo = verifyToken(token);
-      if (userInfo) {
-        setUser(userInfo);
+    // 检查用户登录状态 - 使用存储的用户信息而不是JWT验证
+    const userInfo = localStorage.getItem('user_info');
+    if (userInfo) {
+      try {
+        const parsedUser = JSON.parse(userInfo);
+        setUser(parsedUser);
+      } catch (error) {
+        console.error('解析用户信息失败:', error);
+        localStorage.removeItem('user_info');
+        localStorage.removeItem('auth_token');
       }
     }
   }, []);

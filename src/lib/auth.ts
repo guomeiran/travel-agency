@@ -35,11 +35,17 @@ export function generateToken(user: User): string {
 
 export function verifyToken(token: string): User | null {
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as any;
-    return {
-      id: decoded.id,
-      email: decoded.email
-    };
+    const decoded = jwt.verify(token, JWT_SECRET);
+    
+    // 确保decoded是对象类型
+    if (typeof decoded === 'object' && decoded !== null && 'id' in decoded && 'email' in decoded) {
+      return {
+        id: (decoded as any).id,
+        email: (decoded as any).email
+      };
+    }
+    
+    return null;
   } catch (error) {
     console.error('Token verification error:', error);
     return null;
