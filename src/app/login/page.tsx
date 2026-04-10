@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { getUserByEmail, verifyPassword, generateToken } from '@/lib/auth';
 
 export default function LoginPage() {
   const [formData, setFormData] = useState({
@@ -26,34 +25,26 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // 获取用户
-      const user = await getUserByEmail(formData.email);
-      if (!user) {
-        throw new Error('用户不存在');
-      }
-
-      // 验证密码
-      const isValidPassword = await verifyPassword(formData.password, user.password_hash);
-      if (!isValidPassword) {
-        throw new Error('密码错误');
-      }
-
-      // 生成JWT token
-      const token = generateToken({
-        id: user.id,
-        email: user.email,
-        full_name: user.full_name,
-        phone: user.phone
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password
+        })
       });
 
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || '登录失败');
+      }
+
       // 存储token到localStorage
-      localStorage.setItem('auth_token', token);
-      localStorage.setItem('user_info', JSON.stringify({
-        id: user.id,
-        email: user.email,
-        full_name: user.full_name,
-        phone: user.phone
-      }));
+      localStorage.setItem('auth_token', data.token);
+      localStorage.setItem('user_info', JSON.stringify(data.user));
 
       // 登录成功，跳转到套餐页面
       router.push('/packages');
@@ -65,7 +56,6 @@ export default function LoginPage() {
   };
 
   const handleGuestLogin = () => {
-    // 游客模式，直接进入套餐页面
     router.push('/packages');
   };
 
@@ -73,20 +63,14 @@ export default function LoginPage() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
         <div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            登录账户
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            欢迎回来，开始您的旅行之旅
-          </p>
+          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">登录账户</h2>
+          <p className="mt-2 text-center text-sm text-gray-600">欢迎回来，开始您的旅行之旅</p>
         </div>
         
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="space-y-4">
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                邮箱地址
-              </label>
+              <label htmlFor="email" className="block text-sm font-medium text-gray-700">邮箱地址</label>
               <input
                 id="email"
                 name="email"
@@ -100,9 +84,7 @@ export default function LoginPage() {
             </div>
             
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                密码
-              </label>
+              <label htmlFor="password" className="block text-sm font-medium text-gray-700">密码</label>
               <input
                 id="password"
                 name="password"
@@ -143,9 +125,7 @@ export default function LoginPage() {
           <div className="text-center">
             <span className="text-sm text-gray-600">
               还没有账户？
-              <a href="/register" className="font-medium text-indigo-600 hover:text-indigo-500 ml-1">
-                立即注册
-              </a>
+              <a href="/register" className="font-medium text-indigo-600 hover:text-indigo-500 ml-1">立即注册</a>
             </span>
           </div>
         </form>

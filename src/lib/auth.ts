@@ -17,7 +17,12 @@ export async function hashPassword(password: string): Promise<string> {
 }
 
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
-  return await bcrypt.compare(password, hash);
+  try {
+    return await bcrypt.compare(password, hash);
+  } catch (error) {
+    console.error('Password verification error:', error);
+    return false;
+  }
 }
 
 export function generateToken(user: User): string {
@@ -36,6 +41,7 @@ export function verifyToken(token: string): User | null {
       email: decoded.email
     };
   } catch (error) {
+    console.error('Token verification error:', error);
     return null;
   }
 }
